@@ -22,6 +22,7 @@ output/*.md
 !output/experiment_review_findings.md
 !output/experiment_qna_design_rationale.md
 !output/experiment_5arm_results.md
+!output/experiment_feature_factory_results.md
 
 # Environment
 .env
