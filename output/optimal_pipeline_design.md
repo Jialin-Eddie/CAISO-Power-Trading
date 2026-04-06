@@ -331,25 +331,126 @@ final_position = min(raw_position × spike_adj × vol_adj, regime_cap[regime(t)]
 
 ---
 
-## 六、文件结构
+## 六、验证实验：2×2 Factorial Design（修订版 2026-04-07）
+
+> 原3-arm设计存在混淆：target和features同时变化无法归因。
+> 修订为2×2 factorial + 1个额外arm，共5组实验。
+> 详细设计讨论见 `output/experiment_qna_design_rationale.md`
+
+### 6.1 实验矩阵
+
+```
+                          │ 原始32 features    │ + deterministic预测值 │
+                          │ (X_base)           │  作为新feature (X_aug)│
+──────────────────────────┼────────────────────┼──────────────────────┤
+ Target = raw LMP         │  Arm 1 (基线)       │  Arm 2 (加features)  │
+──────────────────────────┼────────────────────┼──────────────────────┤
+ Target = LMP - Seasonal  │  Arm 3 (改target)   │  Arm 4 (target+feat) │
+      - Fundamental       │                    │                      │
+──────────────────────────┼────────────────────┴──────────────────────┤
+ Target = Residual,       │  Arm 5 (Stage1用小LightGBM替代Fourier/OLS) │
+ Stage1用复杂模型          │                                           │
+```
+
+### 6.2 每个Arm的精确定义
+
+**Arm 1 (End-to-End Baseline)**
+- Target: LMP
+- Features: 32个fair features（现有walk_forward.py的特征集 + 12h/8h harmonics + is_holiday）
+- 这是我们已有的模型，作为对照组
+
+**Arm 2 (Feature-Add Only)**
+- Target: LMP（不变）
+- Features: Arm 1的32个 + 3个新features:
+  - `seasonal_pred`: Fourier 3-harmonic baseline预测值
+  - `fundamental_pred`: OLS(Net_Load_lag1, Solar_lag1)预测值
+  - `deterministic_pred`: seasonal_pred + fundamental_pred
+- 测试：把确定性预测作为feature喂给模型，而不减去
+
+**Arm 3 (Target-Change Only)**
+- Target: LMP - seasonal_baseline - fundamental_response（残差）
+- Features: 与Arm 1完全相同的32个features
+- 测试：只改target，不改features
+
+**Arm 4 (Full Pipeline)**
+- Target: 同Arm 3（残差）
+- Features: Arm 1的32个 + 残差化lag features:
+  - 替换 LMP_lag1 → residual_lag1, LMP_lag24 → residual_lag24, etc.
+  - 加入 seasonal_pred, fundamental_pred 作为额外context
+- 测试：完整的分解pipeline（target + features都适配）
+
+**Arm 5 (Complex Stage 1)**
+- Target: LMP - lightgbm_stage1_pred（Stage 1用小LightGBM）
+- Features: 同Arm 4
+- Stage 1 LightGBM: max_depth=3, num_leaves=8, 只用时间+负荷features
+- 测试：Stage 1用更强模型是否有stage-to-stage leakage风险
+
+### 6.3 控制变量（所有Arm相同）
+
+- LightGBM Stage 2超参数完全一致
+- Walk-Forward: 每7天retrain, OOS 2025-10 ~ 2026-04
+- Seasonal profile: 每个WF窗口从train-only数据拟合（防look-ahead）
+- Fundamental β: 每个WF窗口从train-only数据拟合
+- 评估: 全部转回LMP空间后比较
+
+### 6.4 归因逻辑
+
+```
+Arm 2 - Arm 1 = 加deterministic features的价值（纯feature效果）
+Arm 3 - Arm 1 = 改target到residual的价值（纯target效果）
+Arm 4 - Arm 1 = 完整pipeline的价值（target + features）
+Arm 4 - Arm 2 - Arm 3 + Arm 1 = 交互效应（协同 or 抵消？）
+Arm 5 vs Arm 4 = Stage 1复杂度的影响（stage leakage风险验证）
+```
+
+### 6.5 评估指标
+
+**主指标（LMP空间）：**
+- RMSE, MAE, Direction%
+
+**诊断指标：**
+- Feature importance对比（hour在Arm 3中应下降）
+- 残差ACF（哪个arm的残差最"白"）
+- 分Regime RMSE
+- 训练轮数（early stopping rounds）
+- Diebold-Mariano test（Arm 1 vs Arm 4, p-value）
+
+**Spike-separated evaluation：**
+- RMSE for is_spike=0 hours vs is_spike=1 hours（避免spike掩盖base-case变化）
+
+### 6.6 Issue验证清单
+
+| Issue | 验证方法 |
+|-------|---------|
+| C1: Seasonal profile无look-ahead | 检查每个WF窗口的profile只用了t<cutoff的数据 |
+| C2: DAM特征可用性 | 打印每个feature的最小lag，验证>=24h |
+| H1: Feature一致性 | Arm 1和Arm 3的feature列完全相同（assert检查）|
+| H2: 结构性断裂 | 检查OLS β是否分pre/post-break拟合 |
+| H3: DM检验有效性 | 报告effective sample size和confidence interval |
+
+---
+
+## 七、文件结构
 
 ```
 scripts/
-├── optimal_pipeline.py          # Master orchestrator (单文件，完整pipeline)
+├── experiment_5arm.py           # 5-arm factorial实验（单文件）
 output/
 ├── optimal_pipeline_design.md   # 本文档
-├── optimal_pipeline_results.md  # 运行结果报告
+├── experiment_review_findings.md # QA review报告
+├── experiment_qna_design_rationale.md # 设计讨论Q&A
+├── experiment_5arm_results.md   # 实验结果报告
 ├── figures/
-│   ├── pipeline_decomposition.png    # 价格分解可视化
-│   ├── pipeline_residual_dist.png    # 残差分布
-│   ├── pipeline_regime_rmse.png      # 分regime精度
-│   ├── pipeline_pnl_overview.png     # 策略PnL
-│   └── pipeline_contribution.png     # 各层贡献度
+│   ├── exp_arm_comparison.png        # 5-arm RMSE对比
+│   ├── exp_feature_importance.png    # feature importance对比
+│   ├── exp_residual_acf.png          # 残差ACF对比
+│   ├── exp_regime_rmse.png           # 分regime精度
+│   └── exp_contribution.png          # 分解贡献度
 ```
 
 ---
 
-## 七、面试话术
+## 八、面试话术
 
 > "我的pipeline不是简单地把特征扔进模型——我先将电价分解为三个可解释的组件：
 > 第一是日内季节性（Fs=0.85的强周期），这是确定性的，直接从历史统计算出来，不需要ML；
