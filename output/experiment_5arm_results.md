@@ -59,6 +59,34 @@ H0: equal predictive accuracy. Negative DM stat = challenger is better.
 | Arm4 - Arm2 - Arm3 + Arm1 (interaction) | -1.808 | Synergy/cancellation between target and feature changes |
 | Arm5 - Arm4 (Stage1 complexity) | +1.232 | Effect of using LightGBM vs Fourier/OLS as Stage 1 |
 
+## Integrity Verification
+
+All critical checks passed (verified post-run):
+
+| Check | Result |
+|-------|--------|
+| C1: Seasonal profile no look-ahead | PASS — coefficients differ per WF window (intercept drifts ~0.07 per 7-day step) |
+| C2: Arm1 and Arm3 identical features | PASS — same 32 features, same test timestamps, same actuals |
+| C3: Arms 3/4/5 predictions in LMP space | PASS — pred_mean ≈ actual_mean ≈ 32 $/MWh (not near 0) |
+| C4: OOS entirely post-structural-break | PASS — OOS starts 2025-10-01, break was 2024-09-06 |
+| C5: No temporal leakage | PASS — max train timestamp < WF_START |
+
+## Root Cause Analysis: Why Arms 3/4/5 Are Worse Than Arm 1
+
+**Finding: The Fourier + OLS decomposition explains only ~38% of LMP variance (RMSE 20.7 vs LMP std 26.2).**
+
+The residual target still has nearly the same variance as raw LMP. When Arm 3 trains LightGBM on this residual using the same base features (designed for raw LMP prediction), it cannot predict the residual as well as Arm 1 predicts raw LMP — because:
+
+1. The features contain LMP lags (LMP_lag1, LMP_lag24) which are strong predictors of raw LMP but are *noisier* predictors of the residual (which has the seasonal + fundamental component stripped).
+2. The seasonal component is a Fourier fit with RMSE=20.7 on train — this is not a tight baseline, so subtracting it introduces noise into the target rather than clarifying it.
+3. Arm 4 partially recovers by replacing LMP_lags with residual_lags, but the fundamental OLS itself adds model error.
+
+**Interpretation:** This is a valid experimental finding — the decompose-first approach only helps if the deterministic components are estimated with low error (e.g., RMSE << raw LMP std). With Fourier harmonics capturing ~38% of variance, the decomposition does not benefit a walk-forward LightGBM predictor.
+
+The interaction effect (Arm4 - Arm2 - Arm3 + Arm1 = -1.808) shows that combining both changes partially rescues accuracy — the residual_lag features in Arm 4 partially compensate for the noisier target.
+
+**Arm 1 dominance is a genuine result, not a bug.**
+
 ## Figures
 
 - `exp_arm_comparison.png`: RMSE bar chart + spike-separated RMSE
