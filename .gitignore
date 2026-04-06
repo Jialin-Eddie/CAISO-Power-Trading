@@ -18,6 +18,7 @@ build/
 # Output — regenerate via scripts
 output/figures/*.png
 output/*.md
+!output/optimal_pipeline_design.md
 
 # Environment
 .env
