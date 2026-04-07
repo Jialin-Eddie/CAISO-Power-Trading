@@ -1,0 +1,90 @@
+{
+  "experiment": "transition_hour_optimization",
+  "target_hours_pt": [
+    8,
+    16
+  ],
+  "strategies": [
+    "S1_Global",
+    "S2_HourSpecific",
+    "S3_TransFeatures",
+    "S4_HourSpec+Trans",
+    "S5_TransitionSplit"
+  ],
+  "transition_features": [
+    "solar_ramp_lag24",
+    "price_momentum_2h",
+    "lmp_trend_24_168",
+    "load_change_vs_yesterday",
+    "recent_vol",
+    "energy_congestion_ratio",
+    "price_deviation",
+    "netload_change"
+  ],
+  "results": {
+    "8": {
+      "S1_Global": {
+        "RMSE": 1.861903571942602,
+        "MAE": 1.1744777307121406,
+        "delta": 0.0,
+        "improve_pct": 0.0
+      },
+      "S2_HourSpecific": {
+        "RMSE": 2.9227319908955764,
+        "MAE": 2.5015346280568926,
+        "delta": 1.0608284189529744,
+        "improve_pct": -56.97547579470872
+      },
+      "S3_TransFeatures": {
+        "RMSE": 1.6910602952584508,
+        "MAE": 1.123657656965314,
+        "delta": -0.17084327668415122,
+        "improve_pct": 9.175731722019487
+      },
+      "S4_HourSpec+Trans": {
+        "RMSE": 3.137038478515194,
+        "MAE": 2.5868647869482704,
+        "delta": 1.275134906572592,
+        "improve_pct": -68.48555026091874
+      },
+      "S5_TransitionSplit": {
+        "RMSE": 1.3513926753244911,
+        "MAE": 1.0461398049865696,
+        "delta": -0.5105108966181109,
+        "improve_pct": 27.418761331741447
+      }
+    },
+    "16": {
+      "S1_Global": {
+        "RMSE": 2.0230197382184247,
+        "MAE": 1.2561141016793593,
+        "delta": 0.0,
+        "improve_pct": 0.0
+      },
+      "S2_HourSpecific": {
+        "RMSE": 3.010099091586167,
+        "MAE": 2.3608522877551468,
+        "delta": 0.9870793533677422,
+        "improve_pct": -48.79237383205244
+      },
+      "S3_TransFeatures": {
+        "RMSE": 1.8916440209386145,
+        "MAE": 1.206907865923625,
+        "delta": -0.13137571727981023,
+        "improve_pct": 6.49404031003209
+      },
+      "S4_HourSpec+Trans": {
+        "RMSE": 3.1442188066764305,
+        "MAE": 2.296010226695489,
+        "delta": 1.1211990684580058,
+        "improve_pct": -55.42205284884623
+      },
+      "S5_TransitionSplit": {
+        "RMSE": 1.8264541640861698,
+        "MAE": 1.420513383252887,
+        "delta": -0.19656557413225495,
+        "improve_pct": 9.71644371128878
+      }
+    }
+  }
+}
