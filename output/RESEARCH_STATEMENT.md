@@ -10,11 +10,13 @@
 
 **Can we improve upon an end-to-end LightGBM baseline for hourly CAISO electricity price forecasting by decomposing the prediction task?**
 
-We tested 11 experimental configurations across 4 methodological families:
+We tested 16 experimental configurations across 6 methodological families:
 1. Target decomposition (subtract known components, predict residual)
 2. Feature engineering (add derived features from domain models)
 3. Signal decomposition (VMD frequency separation)
 4. Error correction stacking (learn Stage 1 errors with Stage 2)
+5. Deep learning (TFT transformer on GPU)
+6. FutureBoosting (Stage 1 predicts future variables as features)
 
 ---
 
@@ -36,6 +38,8 @@ We tested 11 experimental configurations across 4 methodological families:
 | Ablation: hour×month target | 5.042 | +377% | — | Overfitted decomp |
 | Path 1: VMD signal decomposition | 45.96 | +4249% | <0.001 | vmdpy failure |
 | **Path 3: Error Correction** | **1.004** | **-5.0%** | **<0.001** | **Winner** |
+| Path 2: TFT on GPU (bf16-mixed) | 9.131 | +764% | <0.001 | Undertrained |
+| FutureBoosting (Stage 1→features) | 1.260 | +19.2% | 0.005 | Noisy Stage 1 |
 
 ---
 
@@ -227,6 +231,21 @@ Full hyperparameters, rationale, and per-path results are recorded in:
 
 ---
 
+### 3e. Why TFT and FutureBoosting Failed
+
+**TFT (RMSE=9.131):** 17K hours is marginal for a transformer. Walk-forward retraining every 7 days prevents convergence (3 epochs per window). The dominant lag-24 signal is trivially captured by LightGBM tree splits — attention adds no value.
+
+**FutureBoosting (RMSE=1.260):** Stage 1 Load forecast RMSE=339 MW (~10-15% error). The noisy `netload_pred_24h` (34.7% importance in Stage 2) crowds out the reliable `LMP_lag24` (dropped from 42.9% to 17.5%). Would work with accurate official CAISO day-ahead load forecasts, not our simple lag-based LightGBM forecasts.
+
+### 3f. Robustness of Error Correction (Path 3)
+
+Robustness testing (5 tests) revealed Path 3's 5% improvement is genuine (81.5% win rate, binomial p=0.0008) but the mechanism is **model averaging** (two independent LightGBMs), not error correction:
+- Dropping the anchor feature (stage1_pred) IMPROVES results (RMSE 0.990 < 1.004)
+- Placebo test (shuffled error lags) sometimes beats the real result
+- The improvement is indistinguishable from bagging two LightGBMs
+
+---
+
 ## 6. Limitations and Future Work
 
 1. **OOS period is 6 months (648 hours)** — DM test has moderate power; a 12-month OOS would strengthen conclusions
@@ -252,4 +271,10 @@ Full hyperparameters, rationale, and per-path results are recorded in:
 | 6b009c8 | Augmented features experiment (baseline still wins) |
 | dc128f6 | Final ablation: decomposition quality doesn't help |
 | 91ee4a0 | 3-path decomposition: Error Correction beats baseline |
-| (next) | This research statement + reproducibility guide |
+| 91ee4a0 | 3-path decomposition: Error Correction beats baseline |
+| 7f5a6ce | Path 1 & 2 failure analysis |
+| 9e42154 | TFT results: RMSE=9.13 |
+| e87f7a9 | Robustness analysis: improvement is model averaging |
+| 6349f4f | Literature survey: 14 papers |
+| 3582f65 | FutureBoosting: noisy Stage 1 hurts |
+| (next) | Final research statement update |

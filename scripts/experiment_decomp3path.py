@@ -114,8 +114,8 @@ if GPU_AVAILABLE:
         import lightning.pytorch as pl
         # TFT training takes ~2min/window × 27 windows = ~57min total.
         # Disabled for walk-forward experiment due to time constraints.
-        TFT_AVAILABLE = False
-        print("pytorch-forecasting available but Path 2 (TFT) disabled: too slow for WF loop (~57min).")
+        TFT_AVAILABLE = True
+        print("pytorch-forecasting available. Path 2 (TFT) enabled.")
     except ImportError as e:
         print(f"pytorch-forecasting import failed: {e}. Path 2 (TFT) will be skipped.")
 
@@ -346,7 +346,7 @@ def train_single_imf_model(k, imf_k, X_train_imf, y_imf):
 # ---------------------------------------------------------------------------
 # Path 2: TFT helpers
 # ---------------------------------------------------------------------------
-TFT_HIDDEN_SIZE = 64
+TFT_HIDDEN_SIZE = 16
 TFT_N_HEAD = 4
 TFT_MAX_ENCODER_LENGTH = 168
 TFT_MAX_PREDICTION_LENGTH = 24
@@ -442,7 +442,7 @@ def train_tft_model(train_df):
             max_epochs=TFT_MAX_EPOCHS,
             accelerator="gpu",
             devices=1,
-            precision="32-true",
+            precision="bf16-mixed",
             enable_progress_bar=False,
             enable_model_summary=False,
             logger=False,
