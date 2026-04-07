@@ -1,0 +1,118 @@
+{
+  "experiment": "FutureBoosting",
+  "paper": "arXiv:2603.06726",
+  "run_date": "2026-04-07",
+  "wf_start": "2025-10-01",
+  "wf_end": "2026-04-05",
+  "retrain_freq_days": 7,
+  "forecast_horizon_h": 24,
+  "pseudo_oos_split": 0.8,
+  "n_base_features": 32,
+  "stage1_features": {
+    "load": [
+      "hour_sin",
+      "hour_cos",
+      "dow_sin",
+      "dow_cos",
+      "month_sin",
+      "month_cos",
+      "is_weekend",
+      "is_peak",
+      "Load_lag1",
+      "Load_lag24",
+      "Load_roll24_mean",
+      "Net_Load_lag1"
+    ],
+    "solar": [
+      "hour_sin",
+      "hour_cos",
+      "dow_sin",
+      "dow_cos",
+      "month_sin",
+      "month_cos",
+      "is_weekend",
+      "is_peak",
+      "Solar_lag1"
+    ],
+    "netload": [
+      "hour_sin",
+      "hour_cos",
+      "dow_sin",
+      "dow_cos",
+      "month_sin",
+      "month_cos",
+      "is_weekend",
+      "is_peak",
+      "Load_lag1",
+      "Load_lag24",
+      "Load_roll24_mean",
+      "Solar_lag1",
+      "Net_Load_lag1"
+    ]
+  },
+  "params_stage2": {
+    "objective": "regression",
+    "metric": "rmse",
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "max_depth": 8,
+    "min_child_samples": 20,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_alpha": 0.1,
+    "reg_lambda": 1.0,
+    "verbose": -1,
+    "n_jobs": -1
+  },
+  "params_stage1": {
+    "objective": "regression",
+    "metric": "rmse",
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "max_depth": 5,
+    "min_child_samples": 20,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_alpha": 0.1,
+    "reg_lambda": 1.0,
+    "verbose": -1,
+    "n_jobs": -1
+  },
+  "metrics": {
+    "Arm1_Baseline": {
+      "RMSE": 1.0574179359150777,
+      "MAE": 0.6538631175956057,
+      "MAPE%": 16.568072044609583,
+      "Direction%": 87.78979907264298,
+      "RMSE_nonspike": 1.0574179359150777,
+      "RMSE_spike": NaN,
+      "N_nonspike": 648,
+      "N_spike": 0
+    },
+    "ArmFB_FutureBoosting": {
+      "RMSE": 1.2604903339931444,
+      "MAE": 0.7193462754493645,
+      "MAPE%": 14.783466134807762,
+      "Direction%": 86.70788253477589,
+      "RMSE_nonspike": 1.2604903339931444,
+      "RMSE_spike": NaN,
+      "N_nonspike": 648,
+      "N_spike": 0
+    }
+  },
+  "dm_test": {
+    "ArmFB_vs_Arm1": {
+      "dm_stat": -2.8046364484930404,
+      "p_value": 0.005188549966564038,
+      "conclusion": "** FutureBoosting WORSE than Baseline **"
+    }
+  },
+  "stage1_diagnostics": {
+    "load_rmse_mean_MW": 339.0239512944908,
+    "solar_rmse_mean_MW": 732.0157137843394,
+    "netload_rmse_mean_MW": 879.6460245432471,
+    "load_pred_importance_pct_mean": 0.4938100362720939,
+    "solar_pred_importance_pct_mean": 0.12690878302421055,
+    "netload_pred_importance_pct_mean": 34.70559502244569
+  }
+}
