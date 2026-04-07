@@ -26,6 +26,7 @@ output/*.md
 !output/experiment_augment_results.md
 !output/experiment_decomp3path_results.md
 !output/experiment_decomp3path_registry.json
+!output/RESEARCH_STATEMENT.md
 
 # Environment
 .env
