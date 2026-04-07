@@ -15,6 +15,10 @@
 @.claude/rules/no-lookahead-in-decomposition.md
 @.claude/rules/dam-feature-availability.md
 @.claude/rules/decomposition-feature-consistency.md
+@.claude/rules/diff-features-must-shift.md
+
+## Known Bugs (must fix before any new experiment)
+- `features.parquet` has unshifted LMP_diff1/diff24 — contains current LMP(t). Must rebuild with `.shift(1)` before running clean experiments. All 16 prior arms affected equally (relative ranking valid, absolute RMSE optimistic).
 
 ## Key Research Findings (affect all modeling decisions)
 - Net_Load is #1 predictor (R²=0.64), not gross Load (R²=0.32)
