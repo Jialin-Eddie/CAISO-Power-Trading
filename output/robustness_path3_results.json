@@ -1,0 +1,35 @@
+{
+  "test1_win_rate": {
+    "wins": 22,
+    "total": 27,
+    "pct": 81.48148148148148,
+    "binom_p": 0.0007568597793579102
+  },
+  "test2_ablation": {
+    "Full (all S2 features)": 1.00376664240881,
+    "Drop stage1_pred (anchor)": 0.9900233921950232,
+    "Drop error_lags (lag24+168)": 1.0076752883243352,
+    "Drop error_rolling": 1.002125637140676,
+    "Drop ALL error features": 1.0140885253452563,
+    "ONLY stage1_pred + base": 1.0140885253452563
+  },
+  "test3_placebo": {
+    "real": 1.00376664240881,
+    "placebo_rmses": [
+      1.0087663260376103,
+      1.0208498621150286,
+      0.9425645236802878,
+      0.9837648708929538,
+      1.018918939318188
+    ],
+    "real_beats_all": "False"
+  },
+  "test5_error_feature_importance_pct": 35.410365280610094,
+  "test5_correction_stats": {
+    "mean": -0.007021466089877647,
+    "std": 0.11375087327718318,
+    "acf_lag1": 0.5246942773887636,
+    "acf_lag24": 0.3433067050380643
+  },
+  "verdict": "FRAGILE"
+}
