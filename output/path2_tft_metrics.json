@@ -1,0 +1,48 @@
+{
+  "run_date": "2026-04-07 19:30:05.222267",
+  "wf_config": {
+    "start": "2025-10-01",
+    "end": "2026-04-05",
+    "retrain_days": 7,
+    "horizon_hours": 24,
+    "n_iterations": 27
+  },
+  "tft_hyperparams": {
+    "hidden_size": 16,
+    "n_head": 4,
+    "max_encoder_length": 168,
+    "batch_size": 256,
+    "max_epochs": 5,
+    "precision": "bf16-mixed",
+    "accelerator": "gpu",
+    "warm_start": true,
+    "train_window_rows": 2000
+  },
+  "windows": {
+    "ok": 27,
+    "failed": 0
+  },
+  "total_time_minutes": 10.3,
+  "metrics": {
+    "Baseline": {
+      "RMSE": 1.0574,
+      "MAE": 0.6539,
+      "MAPE%": 16.5681,
+      "Direction%": 87.7898,
+      "IC": 0.9987
+    },
+    "Path2_TFT": {
+      "RMSE": 11.5652,
+      "MAE": 8.5672,
+      "MAPE%": 143.4565,
+      "Direction%": 69.2427,
+      "IC": 0.7097
+    }
+  },
+  "dm_test": {
+    "stat": -13.5908,
+    "p_value": 0.0
+  },
+  "baseline_rmse_reference": 1.057,
+  "path3_errstack_rmse_reference": 1.004
+}
