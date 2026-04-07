@@ -28,6 +28,7 @@ output/*.md
 !output/experiment_decomp3path_registry.json
 !output/RESEARCH_STATEMENT.md
 !output/path1_path2_failure_analysis.md
+!output/literature_survey_two_stage_forecasting.md
 
 # Environment
 .env
