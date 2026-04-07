@@ -1,0 +1,80 @@
+{
+  "experiment": "submodel_features_lmp",
+  "run_date": "2026-04-08",
+  "design": "3 models (LightGBM/Transformer/MLP) x 3 feature sets (Original/+Pred/PredOnly)",
+  "submodels": {
+    "Load": "LightGBM",
+    "Solar": "LightGBM",
+    "Wind": "Ridge",
+    "NatGas": "Ridge",
+    "Batteries": "Ridge",
+    "Net_Load": "Ridge"
+  },
+  "submodel_features": "DAM-aligned, leakage-free (lag24+, diff.shift(1))",
+  "pseudo_oos": "Stage 1 train on 80%, predict 20% for Stage 2 training features",
+  "results": {
+    "LightGBM_A_Original": {
+      "RMSE": 1.0574179359150777,
+      "MAE": 0.6538631175956057,
+      "R2": 0.9960769715119925,
+      "Dir%": 87.78979907264298,
+      "DM_p": NaN
+    },
+    "LightGBM_B_Original+Pred": {
+      "RMSE": 1.177459093150189,
+      "MAE": 0.7321976130351248,
+      "R2": 0.9951357064867884,
+      "Dir%": 87.01700154559505,
+      "DM_p": 0.02146458320377742
+    },
+    "LightGBM_C_PredOnly": {
+      "RMSE": 10.622784800463313,
+      "MAE": 8.835301670085911,
+      "R2": 0.6040823312300885,
+      "Dir%": 65.84234930448223,
+      "DM_p": 0.0
+    },
+    "Transformer_A_Original": {
+      "RMSE": 3.1174892810426837,
+      "MAE": 1.512439410303316,
+      "R2": 0.9659012817510055,
+      "Dir%": 93.66306027820711,
+      "DM_p": 7.613600816469557e-08
+    },
+    "Transformer_B_Original+Pred": {
+      "RMSE": 3.1958986871840875,
+      "MAE": 1.6088955428690086,
+      "R2": 0.964164445962287,
+      "Dir%": 92.11746522411129,
+      "DM_p": 9.458614558255363e-09
+    },
+    "Transformer_C_PredOnly": {
+      "RMSE": 9.570123162343343,
+      "MAE": 7.855986839271519,
+      "R2": 0.6786611977968146,
+      "Dir%": 67.54250386398763,
+      "DM_p": 0.0
+    },
+    "MLP_A_Original": {
+      "RMSE": 2.816581168336705,
+      "MAE": 1.9845530950521062,
+      "R2": 0.9721661899471727,
+      "Dir%": 82.84389489953632,
+      "DM_p": 8.881784197001252e-16
+    },
+    "MLP_B_Original+Pred": {
+      "RMSE": 2.667671807930655,
+      "MAE": 1.9273497834372668,
+      "R2": 0.9750314734181966,
+      "Dir%": 84.85316846986089,
+      "DM_p": 0.0
+    },
+    "MLP_C_PredOnly": {
+      "RMSE": 10.679738670936567,
+      "MAE": 9.041188530232935,
+      "R2": 0.599825539400699,
+      "Dir%": 71.87017001545595,
+      "DM_p": 0.0
+    }
+  }
+}
