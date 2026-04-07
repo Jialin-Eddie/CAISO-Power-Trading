@@ -1,0 +1,251 @@
+{
+  "experiment": "decomp3path",
+  "description": "3-Path advanced decomposition: VMD, TFT-GPU, Error Correction Stacking",
+  "run_date": "2026-04-07",
+  "wf_config": {
+    "start": "2025-10-01",
+    "end": "2026-04-05",
+    "retrain_days": 7,
+    "horizon_hours": 24,
+    "n_iterations": 27
+  },
+  "paths": {
+    "Baseline": {
+      "method": "End-to-end LightGBM",
+      "rationale": "Arm 1 replicate \u2014 established RMSE ~1.057 benchmark",
+      "hyperparams": {
+        "objective": "regression",
+        "metric": "rmse",
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "max_depth": 8,
+        "min_child_samples": 20,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "reg_alpha": 0.1,
+        "reg_lambda": 1.0,
+        "verbose": -1,
+        "n_jobs": -1
+      },
+      "features": [
+        "LMP_lag1",
+        "LMP_lag2",
+        "LMP_lag24",
+        "LMP_lag168",
+        "LMP_diff1",
+        "LMP_diff24",
+        "LMP_roll24_mean",
+        "LMP_roll24_std",
+        "LMP_roll168_mean",
+        "LMP_zscore",
+        "Energy_lag1",
+        "Congestion_lag1",
+        "Loss_lag1",
+        "hour",
+        "hour_sin",
+        "hour_cos",
+        "dow",
+        "dow_sin",
+        "dow_cos",
+        "month",
+        "month_sin",
+        "month_cos",
+        "is_weekend",
+        "is_peak",
+        "Load_lag1",
+        "Load_lag24",
+        "Load_roll24_mean",
+        "Solar_lag1",
+        "Net_Load_lag1",
+        "hour_x_weekend",
+        "LMP_lag24_max",
+        "neg_price_24h_count"
+      ]
+    },
+    "Path1_VMD": {
+      "method": "VMD decomposition -> per-IMF LightGBM -> sum",
+      "rationale": "VMD addresses tree model scale mismatch by decomposing LMP into K IMFs. Each IMF has similar amplitude, so LightGBM trees are better calibrated.",
+      "hyperparams": {
+        "VMD_K": 4,
+        "VMD_alpha": 2000,
+        "lgbm": {
+          "objective": "regression",
+          "metric": "rmse",
+          "learning_rate": 0.05,
+          "num_leaves": 63,
+          "max_depth": 8,
+          "min_child_samples": 20,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8,
+          "reg_alpha": 0.1,
+          "reg_lambda": 1.0,
+          "verbose": -1,
+          "n_jobs": -1
+        },
+        "n_jobs": 4
+      },
+      "vmd_train_only": true,
+      "reconstruction_assert": "abs(sum(imfs) - LMP_train).max() < 1e-6",
+      "features_per_imf": "imf_k_lag1/2/24/168 + calendar + exog (NO raw LMP lags)"
+    },
+    "Path2_TFT": {
+      "method": "TemporalFusionTransformer on GPU with AMP",
+      "rationale": "TFT has built-in decomposition (trend, seasonal, temporal attention). AMP 16-mixed for ~1.5-2x speedup on RTX 4070.",
+      "hyperparams": {
+        "hidden_size": 64,
+        "n_head": 4,
+        "max_encoder_length": 168,
+        "max_prediction_length": 24,
+        "batch_size": 1024,
+        "max_epochs": 3,
+        "dropout": 0.1,
+        "precision": "16-mixed",
+        "accelerator": "gpu"
+      },
+      "gpu_available": true,
+      "tft_available": false,
+      "skip_on_gpu_failure": true,
+      "known_future": [
+        "hour_sin",
+        "hour_cos",
+        "dow_sin",
+        "dow_cos",
+        "month_sin",
+        "month_cos",
+        "is_weekend",
+        "is_peak"
+      ],
+      "hist_only": [
+        "LMP_lag1",
+        "LMP_lag2",
+        "LMP_lag24",
+        "LMP_lag168",
+        "LMP_diff1",
+        "LMP_diff24",
+        "LMP_roll24_mean",
+        "LMP_roll24_std",
+        "LMP_roll168_mean",
+        "LMP_zscore",
+        "Load_lag1",
+        "Load_lag24",
+        "Solar_lag1",
+        "Net_Load_lag1",
+        "Energy_lag1",
+        "Congestion_lag1",
+        "Loss_lag1"
+      ]
+    },
+    "Path3_ErrStack": {
+      "method": "Error Correction Stacking: Stage1 LightGBM + Stage2 error learner",
+      "rationale": "Stage2 includes stage1_pred as anchor feature (key difference from Arm 5 which lacked this). Stage2 target = LMP - Stage1_pred, mean~0.",
+      "key_difference_from_arm5": "Stage2 features include stage1_pred as anchor \u2014 Arm 5 lacked this, causing Stage2 to re-learn Stage1 from scratch.",
+      "hyperparams": {
+        "stage1": {
+          "objective": "regression",
+          "metric": "rmse",
+          "learning_rate": 0.05,
+          "num_leaves": 63,
+          "max_depth": 8,
+          "min_child_samples": 20,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8,
+          "reg_alpha": 0.1,
+          "reg_lambda": 1.0,
+          "verbose": -1,
+          "n_jobs": -1
+        },
+        "stage2": {
+          "objective": "regression",
+          "metric": "rmse",
+          "learning_rate": 0.05,
+          "num_leaves": 63,
+          "max_depth": 8,
+          "min_child_samples": 20,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8,
+          "reg_alpha": 0.1,
+          "reg_lambda": 1.0,
+          "verbose": -1,
+          "n_jobs": -1
+        }
+      },
+      "error_lag_source": "temporal last-20% holdout of train (NOT random split, NOT training errors)",
+      "stage2_features": "stage1_pred + error_lag24 + error_lag168 + error_roll24_mean + error_roll24_std + all 32 base features"
+    }
+  },
+  "results": {
+    "Baseline": {
+      "metrics": {
+        "RMSE": 1.0574179359150777,
+        "MAE": 0.6538631175956057,
+        "MAPE%": 16.568072044609583,
+        "Direction%": 87.78979907264298,
+        "IC": 0.9986517829526009
+      },
+      "spike_metrics": {
+        "RMSE_nonspike": 1.0574179359150777,
+        "RMSE_spike": null,
+        "N_nonspike": 648.0,
+        "N_spike": 0.0
+      },
+      "dm_test_vs_baseline": null
+    },
+    "Path1_VMD": {
+      "metrics": {
+        "RMSE": 45.959151712783346,
+        "MAE": 43.28798925884683,
+        "MAPE%": 632.1456267118255,
+        "Direction%": 57.496136012364765,
+        "IC": 0.555427820537078
+      },
+      "spike_metrics": {
+        "RMSE_nonspike": 45.959151712783346,
+        "RMSE_spike": null,
+        "N_nonspike": 648.0,
+        "N_spike": 0.0
+      },
+      "dm_test_vs_baseline": {
+        "DM_stat": -39.20650553760845,
+        "p_value": 0.0
+      }
+    },
+    "Path2_TFT": {
+      "metrics": {
+        "RMSE": null,
+        "MAE": null,
+        "MAPE%": null,
+        "Direction%": null,
+        "IC": null
+      },
+      "spike_metrics": {
+        "RMSE_nonspike": null,
+        "RMSE_spike": null,
+        "N_nonspike": 648.0,
+        "N_spike": 0.0
+      },
+      "dm_test_vs_baseline": {
+        "DM_stat": null,
+        "p_value": null
+      }
+    },
+    "Path3_ErrStack": {
+      "metrics": {
+        "RMSE": 1.0039516621959503,
+        "MAE": 0.6251773339872586,
+        "MAPE%": 15.249471359350174,
+        "Direction%": 87.94435857805254,
+        "IC": 0.9987125994687968
+      },
+      "spike_metrics": {
+        "RMSE_nonspike": 1.0039516621959503,
+        "RMSE_spike": null,
+        "N_nonspike": 648.0,
+        "N_spike": 0.0
+      },
+      "dm_test_vs_baseline": {
+        "DM_stat": 5.0106406060205995,
+        "p_value": 7.008922022766484e-07
+      }
+    }
+  }
+}

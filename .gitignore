@@ -24,6 +24,8 @@ output/*.md
 !output/experiment_5arm_results.md
 !output/experiment_feature_factory_results.md
 !output/experiment_augment_results.md
+!output/experiment_decomp3path_results.md
+!output/experiment_decomp3path_registry.json
 
 # Environment
 .env
