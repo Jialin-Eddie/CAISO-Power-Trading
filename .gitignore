@@ -29,6 +29,7 @@ output/*.md
 !output/RESEARCH_STATEMENT.md
 !output/FULL_RESEARCH_JOURNEY.md
 !output/LESSONS_LEARNED_KNOWLEDGE_BASE.md
+!output/PROJECT_WIKI.md
 !output/path1_path2_failure_analysis.md
 !output/literature_survey_two_stage_forecasting.md
 
